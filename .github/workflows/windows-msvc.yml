@@ -1,0 +1,41 @@
+name: Build Windows MSVC
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            cmake_arch: x64
+          - arch: x86
+            cmake_arch: Win32
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure CMake (${{ matrix.arch }})
+        run: >
+          cmake -B build-${{ matrix.arch }}
+          -G "Visual Studio 17 2022" -A ${{ matrix.cmake_arch }}
+          -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build (${{ matrix.arch }})
+        run: cmake --build build-${{ matrix.arch }} --config Release
+
+      - name: Package (${{ matrix.arch }})
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist-${{ matrix.arch }}
+          Copy-Item build-${{ matrix.arch }}\Release\low_latency_layer_${{ matrix.arch }}.dll dist-${{ matrix.arch }}\
+          Copy-Item build-${{ matrix.arch }}\low_latency_layer_${{ matrix.arch }}.json dist-${{ matrix.arch }}\
+          Compress-Archive -Path dist-${{ matrix.arch }}\* -DestinationPath low_latency_layer-windows-${{ matrix.arch }}-msvc.zip
+
+      - name: Upload Artifact (${{ matrix.arch }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: low_latency_layer-windows-${{ matrix.arch }}-msvc
+          path: low_latency_layer-windows-${{ matrix.arch }}-msvc.zip
