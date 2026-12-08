@@ -996,7 +996,7 @@ static const auto device_functions = func_map_t{
 #undef HOOK_ENTRY
 
 VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL LowLatency_GetDeviceProcAddr(
-    VkDevice device, const char* const pName) noexcept {
+    VkDevice device, const char* const pName) {
 
     if (!pName || !device) {
         return nullptr;
@@ -1013,7 +1013,7 @@ VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL LowLatency_GetDeviceProcAddr(
 }
 
 VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL LowLatency_GetInstanceProcAddr(
-    VkInstance instance, const char* const pName) noexcept {
+    VkInstance instance, const char* const pName) {
 
     if (!pName) {
         return nullptr;
@@ -1045,17 +1045,17 @@ VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL LowLatency_GetInstanceProcAddr(
 // ---------------------------------------------------------------------------
 
 VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vkGetInstanceProcAddr(
-    VkInstance instance, const char* const pName) noexcept {
+    VkInstance instance, const char* const pName) {
     return LowLatency_GetInstanceProcAddr(instance, pName);
 }
 
 VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vkGetDeviceProcAddr(
-    VkDevice device, const char* const pName) noexcept {
+    VkDevice device, const char* const pName) {
     return LowLatency_GetDeviceProcAddr(device, pName);
 }
 
 VKAPI_ATTR VkResult VKAPI_CALL vkNegotiateLoaderLayerInterfaceVersion(
-    VkNegotiateLayerInterface* pVersionStruct) noexcept {
+    VkNegotiateLayerInterface* pVersionStruct) {
     if (!pVersionStruct ||
         pVersionStruct->sType != LAYER_NEGOTIATE_INTERFACE_STRUCT) {
         return VK_ERROR_INITIALIZATION_FAILED;

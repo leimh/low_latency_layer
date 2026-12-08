@@ -9,10 +9,10 @@
 extern "C" {
 
 VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL LowLatency_GetInstanceProcAddr(
-    VkInstance instance, const char* const pname) noexcept;
+    VkInstance instance, const char* const pname);
 
 VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL
-LowLatency_GetDeviceProcAddr(VkDevice device, const char* pName) noexcept;
+LowLatency_GetDeviceProcAddr(VkDevice device, const char* pName);
 }
 
 namespace low_latency {
