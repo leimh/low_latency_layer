@@ -50,10 +50,10 @@ else()
 
     include(FetchContent)
     FetchContent_Declare(vulkan_headers
-        URL https://github.com{KHRONOS_SDK_TAG}.tar.gz
+        URL https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/${KHRONOS_SDK_TAG}.tar.gz
     )
     FetchContent_Declare(vulkan_utility_libraries
-        URL https://github.com{KHRONOS_SDK_TAG}.tar.gz
+        URL https://github.com/KhronosGroup/Vulkan-Utility-Libraries/archive/refs/tags/${KHRONOS_SDK_TAG}.tar.gz
     )
     FetchContent_Populate(vulkan_headers)
     FetchContent_Populate(vulkan_utility_libraries)
