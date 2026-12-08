@@ -1,9 +1,9 @@
 {
     "file_format_version": "1.0.0",
     "layer": {
-        "name": "VK_LAYER_KORTHOS_low_latency",
+        "name": "@LOW_LATENCY_LAYER_JSON_NAME@",
         "type": "GLOBAL",
-        "library_path": "@CMAKE_INSTALL_FULL_LIBDIR@/libVkLayer_KORTHOS_LowLatency.so",
+        "library_path": "@LOW_LATENCY_LIBRARY_PATH@",
         "api_version": "1.3.0",
         "implementation_version": "3",
         "description": "Input latency reduction layer",

@@ -19,6 +19,7 @@
 
 #include "device_clock.hh"
 #include "device_context.hh"
+#include "helper.hh"
 #include "instance_context.hh"
 #include "layer_context.hh"
 #include "queue_context.hh"
@@ -38,6 +39,11 @@ LayerContext layer_context;
 static VKAPI_ATTR VkResult VKAPI_CALL CreateInstance(
     const VkInstanceCreateInfo* pCreateInfo,
     const VkAllocationCallbacks* pAllocator, VkInstance* pInstance) noexcept {
+
+    // Request 1ms process-wide timer resolution on Windows before any pacing
+    // happens (no-op elsewhere). Done here rather than in DllMain to avoid
+    // loader-lock issues.
+    enable_high_resolution_timers();
 
     const auto link_info = [&]() -> auto {
         for (auto i = static_cast<const VkBaseInStructure*>(pCreateInfo->pNext);
@@ -1025,4 +1031,55 @@ VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL LowLatency_GetInstanceProcAddr(
 
     const auto context = low_latency::layer_context.get_context(instance);
     return context->vtable.GetInstanceProcAddr(instance, pName);
+}
+
+// ---------------------------------------------------------------------------
+// Standard Vulkan layer entry points.
+//
+// The loader first looks for vkNegotiateLoaderLayerInterfaceVersion (under the
+// name mapped in the manifest's "functions", or the standard name) and, when
+// present, takes GIPA/GDPA from the negotiated interface struct. Otherwise it
+// falls back to GetProcAddress with the manifest-mapped names - which on 32-bit
+// Windows would be decorated (_name@N) without the .def files in src/. Exporting
+// both sets keeps every loader version happy.
+// ---------------------------------------------------------------------------
+
+VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vkGetInstanceProcAddr(
+    VkInstance instance, const char* const pName) noexcept {
+    return LowLatency_GetInstanceProcAddr(instance, pName);
+}
+
+VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vkGetDeviceProcAddr(
+    VkDevice device, const char* const pName) noexcept {
+    return LowLatency_GetDeviceProcAddr(device, pName);
+}
+
+VKAPI_ATTR VkResult VKAPI_CALL vkNegotiateLoaderLayerInterfaceVersion(
+    VkNegotiateLayerInterface* pVersionStruct) noexcept {
+    if (!pVersionStruct ||
+        pVersionStruct->sType != LAYER_NEGOTIATE_INTERFACE_STRUCT) {
+        return VK_ERROR_INITIALIZATION_FAILED;
+    }
+
+    // This layer implements loader/layer interface version 2 - the first (and
+    // still current) version that passes GIPA/GDPA through the struct. The
+    // loader never offers less than 2, but refuse anything older anyway.
+    static constexpr auto SUPPORTED_INTERFACE_VERSION = 2u;
+    if (pVersionStruct->loaderLayerInterfaceVersion <
+        SUPPORTED_INTERFACE_VERSION) {
+        return VK_ERROR_INITIALIZATION_FAILED;
+    }
+
+    // Agree on the newest version both sides support and hand over our entry
+    // points. pfnGetPhysicalDeviceProcAddr stays NULL: this layer exposes no
+    // physical-device extensions that are queryable before instance creation.
+    pVersionStruct->loaderLayerInterfaceVersion =
+        pVersionStruct->loaderLayerInterfaceVersion > SUPPORTED_INTERFACE_VERSION
+            ? SUPPORTED_INTERFACE_VERSION
+            : pVersionStruct->loaderLayerInterfaceVersion;
+    pVersionStruct->pfnGetInstanceProcAddr = LowLatency_GetInstanceProcAddr;
+    pVersionStruct->pfnGetDeviceProcAddr = LowLatency_GetDeviceProcAddr;
+    pVersionStruct->pfnGetPhysicalDeviceProcAddr = nullptr;
+
+    return VK_SUCCESS;
 }

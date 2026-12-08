@@ -36,6 +36,25 @@ Create an out-of-tree build directory (creatively we'll use 'build') and install
     $ sudo make install
 ```
 
+## Windows (cross-compilation)
+
+The layer cross-compiles for Windows x64 and x86 (i686) with the MinGW-w64 toolchains and Ninja. When Vulkan-Headers / Vulkan-Utility-Libraries are not found on the system (e.g. they are absent from the MinGW sysroots), both are fetched automatically - pinned to the same Khronos SDK tag - and the SafeStruct sources are compiled into the layer, so each build is fully self-contained:
+
+```
+    $ cmake -B build-win64 -G Ninja -DCMAKE_TOOLCHAIN_FILE=toolchain-mingw64.cmake -DCMAKE_BUILD_TYPE=Release
+    $ cmake --build build-win64
+    $ cmake -B build-win32 -G Ninja -DCMAKE_TOOLCHAIN_FILE=toolchain-mingw32.cmake -DCMAKE_BUILD_TYPE=Release
+    $ cmake --build build-win32
+```
+
+Each build produces `low_latency_layer_x64.dll` + `low_latency_layer_x64.json` (or the `x86` equivalents). The manifests reference their DLL with a relative path (`."\low_latency_layer_x64.dll`), so keep one architecture's `.json` and `.dll` together in the same directory and register the manifest wherever your Vulkan loader discovers implicit layers.
+
+Notes:
+
+- Layer entry points are exported with clean, undecorated names via `.def` files (`src/low_latency_layer_x64.def` / `src/low_latency_layer_x86.def`). On i686 the `__stdcall` decoration (`_name@N`) would otherwise break the loader's `GetProcAddress` lookups. `vkNegotiateLoaderLayerInterfaceVersion`, `vkGetInstanceProcAddr` and `vkGetDeviceProcAddr` are all exported, so both negotiating and legacy loaders can use the layer.
+- The MinGW runtime is linked statically (`-static -static-libgcc -static-libstdc++`), so no extra DLLs are required at runtime.
+- Frame pacing uses `QueryPerformanceCounter` plus high-resolution waitable timers (`CreateWaitableTimerExW` with a safe fallback + `timeBeginPeriod(1)`) for sub-millisecond latency precision on Windows.
+
 # Usage and Configuration
 
 By default, the layer exposes the `VK_AMD_anti_lag` device extension. Provided the layer was enabled with `LOW_LATENCY_LAYER=1`, Linux native applications like *Counter-Strike 2* will work out-of-the-box, allowing you to toggle AMD's Anti-Lag in its menus. You can further customize the layer's behavior using the environment variables listed below.

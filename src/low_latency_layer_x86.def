@@ -1,0 +1,14 @@
+; Clean export names for the 32-bit Windows layer DLL. VKAPI_CALL is __stdcall
+; on i686, so the internal symbols are decorated (_name@N with N = bytes of
+; parameters pushed). Listing the undecorated names here makes ld export them
+; cleanly (its stdcall fixup resolves each to the decorated symbol), which is
+; what the Vulkan loader's GetProcAddress lookups (manifest "functions" mapping
+; + standard entry points) expect. Without this, i686 would export e.g.
+; _LowLatency_GetInstanceProcAddr@8 and the layer would fail to load.
+LIBRARY low_latency_layer_x86
+EXPORTS
+    vkNegotiateLoaderLayerInterfaceVersion
+    vkGetInstanceProcAddr
+    vkGetDeviceProcAddr
+    LowLatency_GetInstanceProcAddr
+    LowLatency_GetDeviceProcAddr

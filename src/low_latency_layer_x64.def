@@ -1,0 +1,9 @@
+; Clean export names for the 64-bit Windows layer DLL. x86_64 has a single
+; calling convention and undecorated C symbols, so exports map 1:1.
+LIBRARY low_latency_layer_x64
+EXPORTS
+    vkNegotiateLoaderLayerInterfaceVersion
+    vkGetInstanceProcAddr
+    vkGetDeviceProcAddr
+    LowLatency_GetInstanceProcAddr
+    LowLatency_GetDeviceProcAddr

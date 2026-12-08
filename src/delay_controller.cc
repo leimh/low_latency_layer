@@ -1,5 +1,7 @@
 #include "delay_controller.hh"
 
+#include "helper.hh"
+
 #include <algorithm>
 
 namespace low_latency {
@@ -23,8 +25,17 @@ void DelayController::delay(const DeviceClock::duration& min_delay) {
 
     // Apply frame limits if nonzero min_delay.
     if (min_delay != 0ns) {
-        while (DeviceClock::now() < this->previous_frame->release + min_delay) {
-            std::this_thread::yield();
+        for (;;) {
+            const auto now = DeviceClock::now();
+            const auto target = this->previous_frame->release + min_delay;
+            if (now >= target) {
+                break;
+            }
+            // On Windows longer waits go through a high-resolution waitable
+            // timer; shorter ones (and all non-Windows waits) yield-spin.
+            if (!high_resolution_sleep(target - now)) {
+                std::this_thread::yield();
+            }
         }
     }
 
@@ -41,10 +52,16 @@ void DelayController::delay(const DeviceClock::duration& min_delay) {
     // Apply jitter and drain.
     const auto jitter =
         this->previous_frame->jitter == 0ns ? frametime / 50 : 0ns;
-    for (const auto start = DeviceClock::now();
-         DeviceClock::now() < start + jitter + this->drain;) {
-
-        std::this_thread::yield();
+    const auto start = DeviceClock::now();
+    const auto target = start + jitter + this->drain;
+    for (;;) {
+        const auto now = DeviceClock::now();
+        if (now >= target) {
+            break;
+        }
+        if (!high_resolution_sleep(target - now)) {
+            std::this_thread::yield();
+        }
     }
 
     // For some reason using the UP and DOWN gradient of jitter in Marvel
